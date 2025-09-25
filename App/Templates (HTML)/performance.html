@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_info.title }}{% endblock %}
+
+{% block head_extra %}
+<style>
+    /* Specific styles if needed, re-using from journal for consistency */
+    .metric-value {
+        font-size: 1.6rem;
+        font-weight: bold;
+    }
+    .pnl-overview {
+        padding: 1.5rem;
+        border-radius: .375rem;
+        margin-bottom: 1.5rem;
+        text-align: center;
+        border: 1px solid var(--bs-body-secondary); /* A subtle border */
+        background-color: var(--bs-body-bg-darker); /* Custom var for slight darker than body */
+    }
+    .text-positive-pnl { color: var(--bs-success) !important; }
+    .text-negative-pnl { color: var(--bs-danger) !important; }
+
+    /* For chart container on this specific page */
+    .chart-panel-container {
+        height: 450px; /* Slightly taller for dedicated view */
+        background-color: #161b22;
+        padding: 1.5rem;
+        border-radius: .375rem;
+        border: 1px solid #30363d;
+        display: flex; /* For centering loading/no data messages */
+        align-items: center;
+        justify-content: center;
+    }
+    /* Adding some custom CSS variables (can go into main.css if universal) */
+    :root {
+        --bs-body-bg-darker: #1a1e22; /* Slightly different shade for certain elements */
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="h2 text-primary d-flex align-items-center mb-4">
+    {% if icon_base64_src %}
+    <img src="data:image/png;base64,{{ icon_base64_src }}" alt="Page Icon" class="me-3" style="height: 40px;">
+    {% else %}
+    <i class="fas fa-gauge-high me-3"></i>
+    {% endif %}
+    {{ page_info.title }}
+</h1>
+<p class="text-secondary mb-4">{{ page_info.caption }}</p>
+
+<!-- Overview Metrics -->
+<div class="row g-4 mb-5">
+    <div class="col-xl-3 col-md-6">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Total P&L</h6>
+            <span class="metric-value {% if total_pnl | float >= 0 %}text-positive-pnl{% else %}text-negative-pnl{% endif %}">{{ total_pnl }}</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Total Trades</h6>
+            <span class="metric-value text-info">{{ total_trades_count }}</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Win Rate</h6>
+            <span class="metric-value text-success">{{ win_rate }}</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Profit Factor</h6>
+            <span class="metric-value {% if profit_factor | float > 1 %}text-positive-pnl{% else %}text-negative-pnl{% endif %}">{{ profit_factor }}</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Average Win</h6>
+            <span class="metric-value text-positive-pnl">{{ avg_win }}</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Average Loss</h6>
+            <span class="metric-value text-negative-pnl">{{ avg_loss }}</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Max Drawdown</h6>
+            <span class="metric-value text-danger">{{ max_drawdown }}</span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Recovery Needed</h6>
+            <span class="metric-value text-info">{{ recovery_gain_needed }}</span>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card custom-card h-100 d-flex align-items-center justify-content-center py-4">
+            <h6 class="text-muted text-uppercase small">Sharpe Ratio</h6>
+            <span class="metric-value text-white">{{ sharpe_ratio_val }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row g-4">
+    <div class="col-lg-12">
+        <div class="card custom-card h-100">
+            <div class="card-header custom-card-header">
+                <h5 class="mb-0 text-white-50"><i class="fas fa-chart-line me-2"></i> Equity Curve</h5>
+            </div>
+            <div class="card-body">
+                <div id="cumulative-pnl-chart" class="plotly-chart-container chart-panel-container" data-chart-json="{{ cumulative_pnl_chart_json }}">
+                    {% if not cumulative_pnl_chart_json %}<div class="alert alert-warning text-center">No sufficient data for Equity Curve.</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card custom-card h-100">
+            <div class="card-header custom-card-header">
+                <h5 class="mb-0 text-white-50"><i class="fas fa-chart-bar me-2"></i> PnL by Symbol</h5>
+            </div>
+            <div class="card-body">
+                <div id="pnl-by-symbol-chart" class="plotly-chart-container chart-panel-container" data-chart-json="{{ pnl_by_symbol_chart_json }}">
+                    {% if not pnl_by_symbol_chart_json %}<div class="alert alert-warning text-center">No sufficient data for PnL by Symbol.</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card custom-card h-100">
+            <div class="card-header custom-card-header">
+                <h5 class="mb-0 text-white-50"><i class="fas fa-chart-pie me-2"></i> Trades by Type</h5>
+            </div>
+            <div class="card-body">
+                <div id="trades-by-type-pie" class="plotly-chart-container chart-panel-container" data-chart-json="{{ trades_by_type_pie_json }}">
+                    {% if not trades_by_type_pie_json %}<div class="alert alert-warning text-center">No sufficient data for Trades by Type.</div>{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- More charts could be added here as columns (e.g., Drawdown over time, R:R distribution, etc.) -->
+
+</div>
+
+
+{% endblock %}

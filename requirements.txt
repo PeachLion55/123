@@ -1,0 +1,19 @@
+fastapi
+uvicorn
+psycopg2-binary  # For PostgreSQL
+SQLAlchemy[asyncio] # Using async for SQLAlchemy
+asyncpg # ASGI driver for psycopg2 if going full async
+python-dotenv
+passlib[bcrypt] # For password hashing
+pydantic
+pydantic-settings # For env management
+python-jose[cryptography] # For JWT tokens (if used, session-based auth is planned here)
+jinja2
+python-multipart # For file uploads in FastAPI
+pandas
+numpy
+plotly # For generating JSON charts
+feedparser # For news parsing in utils
+textblob # For sentiment analysis in utils
+pytz # For timezone handling in utils
+requests # For external APIs like MyFxbook

@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_info.title }}{% endblock %}
+
+{% block content %}
+<h1 class="h2 text-primary d-flex align-items-center mb-4">
+    {% if icon_base64_src %}
+    <img src="data:image/png;base64,{{ icon_base64_src }}" alt="Page Icon" class="me-3" style="height: 40px;">
+    {% else %}
+    <i class="fas fa-lightbulb me-3"></i>
+    {% endif %}
+    {{ page_info.title }}
+</h1>
+<p class="text-secondary mb-4">{{ page_info.caption }}</p>
+
+<div class="row mb-4 g-4">
+    <!-- Economic Calendar Card -->
+    <div class="col-lg-6">
+        <div class="card custom-card h-100">
+            <div class="card-header custom-card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-white-50">Economic Calendar <i class="fas fa-calendar-alt ms-2"></i></h5>
+                 <form action="{{ url_for('post_forex_fundamentals_filters') }}" method="post" class="d-flex">
+                    <select name="currency_filter_1" class="form-select form-select-sm me-2 bg-dark text-white border-secondary">
+                        <option value="None" {% if current_selected_currency_1 == 'None' or not current_selected_currency_1 %}selected{% endif %}>All Currencies</option>
+                        {% for currency in available_currencies_filter %}
+                            <option value="{{ currency }}" {% if current_selected_currency_1 == currency %}selected{% endif %}>{{ currency }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+                </form>
+            </div>
+            <div class="card-body">
+                {% if econ_calendar %}
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-dark table-striped table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Currency</th>
+                                <th>Event</th>
+                                <th>Impact</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for event in econ_calendar %}
+                            <tr>
+                                <td>{{ event.Date.strftime('%b %d, %Y') }}</td>
+                                <td>{{ event.Time }}</td>
+                                <td><span class="badge bg-secondary">{{ event.Currency }}</span></td>
+                                <td>{{ event.Event }}</td>
+                                <td><span class="badge {% if event.Impact == 'High' %}bg-danger{% elif event.Impact == 'Medium' %}bg-warning text-dark{% else %}bg-info{% endif %}">{{ event.Impact }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-muted">No economic events matching current filters.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Interest Rates Card -->
+    <div class="col-lg-6">
+        <div class="card custom-card h-100">
+            <div class="card-header custom-card-header">
+                <h5 class="mb-0 text-white-50">Current Interest Rates <i class="fas fa-percent ms-2"></i></h5>
+            </div>
+            <div class="card-body">
+                {% if interest_rates %}
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-dark table-striped table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>Currency</th>
+                                <th>Current Rate</th>
+                                <th>Previous Rate</th>
+                                <th>Last Change</th>
+                                <th>Next Meeting</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rate in interest_rates %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ rate.Currency }}</span></td>
+                                <td class="text-info">{{ rate.Current }}</td>
+                                <td>{{ rate.Previous }}</td>
+                                <td>{{ rate.Changed }}</td>
+                                <td>{{ rate['Next Meeting'] }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-center text-muted">No interest rate data available.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Forex News Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card custom-card">
+            <div class="card-header custom-card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-white-50">Live Forex News (FXStreet) <i class="fas fa-newspaper ms-2"></i></h5>
+                <form action="{{ url_for('post_forex_fundamentals_filters') }}" method="post" class="d-flex">
+                    <input type="hidden" name="currency_filter_1" value="{{ current_selected_currency_1 }}"> <!-- Keep first filter state -->
+                    <select name="currency_filter_2" class="form-select form-select-sm me-2 bg-dark text-white border-secondary">
+                        <option value="None" {% if current_selected_currency_2 == 'None' or not current_selected_currency_2 %}selected{% endif %}>Filter By (News)</option>
+                        {% for currency in available_currencies_filter %}
+                            <option value="{{ currency }}" {% if current_selected_currency_2 == currency %}selected{% endif %}>{{ currency }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary">Apply News Filter</button>
+                </form>
+            </div>
+            <div class="card-body">
+                {% if news_data %}
+                <div class="list-group list-group-flush news-list" style="max-height: 500px; overflow-y: auto;">
+                    {% for item in news_data %}
+                    <a href="{{ item.Link }}" target="_blank" class="list-group-item list-group-item-action custom-card border-secondary text-light mb-2">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1 text-primary">{{ item.Headline }}</h6>
+                            <small class="text-muted">{{ item.Date.strftime('%b %d, %Y') if item.Date is datetime.date else item.Date }}</small>
+                        </div>
+                        <p class="mb-1">
+                            <span class="badge bg-secondary">{{ item.Currency }}</span> 
+                            <span class="badge {% if 'Positive' in item.Impact %}bg-success{% elif 'Negative' in item.Impact %}bg-danger{% else %}bg-info{% endif %}">{{ item.Impact }}</span>
+                            <small class="ms-2 text-muted">{{ item.Summary[:100] }}{% if item.Summary | length > 100 %}...{% endif %}</small>
+                        </p>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-center text-muted">No live news available or matching current filters.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- High-Impact Events Overview -->
+<div class="row">
+    <div class="col-12">
+        <div class="card custom-card">
+            <div class="card-header custom-card-header">
+                <h5 class="mb-0 text-white-50">Understanding High-Impact Events <i class="fas fa-bolt ms-2"></i></h5>
+            </div>
+            <div class="card-body">
+                {% for event_detail in forex_events %}
+                <div class="mb-4 pb-3 border-bottom border-secondary">
+                    <h6 class="text-warning mb-2">{{ event_detail.event }}</h6>
+                    <p class="text-light mb-1"><small><strong>Description:</strong> {{ event_detail.description }}</small></p>
+                    <p class="text-light mb-2"><small><strong>Why it matters:</strong> {{ event_detail.why_it_matters }}</small></p>
+                    
+                    <div class="row row-cols-1 row-cols-md-2 g-2 small">
+                        <div class="col">
+                            <div class="card bg-success-subtle border-success h-100 p-2">
+                                <strong>Positive Impact:</strong>
+                                <ul class="list-unstyled mb-0">
+                                    {% for key, value in event_detail.impact_positive.items() %}
+                                        <li><strong>{{ key }}:</strong> {{ value }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="card bg-danger-subtle border-danger h-100 p-2">
+                                <strong>Negative Impact:</strong>
+                                <ul class="list-unstyled mb-0">
+                                    {% for key, value in event_detail.impact_negative.items() %}
+                                        <li><strong>{{ key }}:</strong> {{ value }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

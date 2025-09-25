@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_info.title }}{% endblock %}
+
+{% block head_extra %}
+<style>
+    .trade-setup-img {
+        max-width: 100%;
+        height: auto;
+        border-radius: .25rem;
+    }
+    .analyses-container {
+        border-left: 3px solid var(--bs-info);
+        padding-left: 1rem;
+    }
+    .custom-accordion-button {
+        background-color: #21262d; /* Accordion header background */
+        color: #c9d1d9;
+        border-bottom: 1px solid #30363d;
+        border-top: none;
+    }
+    .custom-accordion-button:not(.collapsed) {
+        color: #fff;
+        background-color: #30363d; /* Darker when open */
+    }
+    .custom-accordion-body {
+        background-color: #161b22; /* Accordion body background */
+        border-bottom: 1px solid #30363d;
+    }
+    .custom-tab-content {
+        background-color: #161b22; /* Background for tab content */
+        padding: 1.5rem;
+        border-radius: 0.375rem;
+    }
+    /* Style for multi-select dropdown, make it not close on click inside menu */
+    .multi-select-dropdown .dropdown-menu {
+        max-height: 200px; /* Optional: Scroll if many items */
+        overflow-y: auto;
+    }
+    .multi-select-dropdown .dropdown-item.checkbox-item {
+        white-space: normal; /* Allow text to wrap */
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="h2 text-primary d-flex align-items-center mb-4">
+    {% if icon_base64_src %}
+    <img src="data:image/png;base64,{{ icon_base64_src }}" alt="Page Icon" class="me-3" style="height: 40px;">
+    {% else %}
+    <i class="fas fa-eye me-3"></i>
+    {% endif %}
+    {{ page_info.title }}
+</h1>
+<p class="text-secondary mb-4">{{ page_info.caption }}</p>
+
+<div class="row">
+    <div class="col-12">
+        <ul class="nav nav-tabs nav-fill mb-3" id="watchlistTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if active_tab == 'add_item' %}active{% endif %}" id="add-item-tab" data-bs-toggle="tab" data-bs-target="#add-item" type="button" role="tab" aria-controls="add-item" aria-selected="{% if active_tab == 'add_item' %}true{% else %}false{% endif %}">
+                    <i class="fas fa-plus-circle me-1"></i> Add New Watchlist Item
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if active_tab == 'my_watchlist' %}active{% endif %}" id="my-watchlist-tab" data-bs-toggle="tab" data-bs-target="#my-watchlist" type="button" role="tab" aria-controls="my-watchlist" aria-selected="{% if active_tab == 'my_watchlist' %}true{% else %}false{% endif %}">
+                    <i class="fas fa-list-ul me-1"></i> My Watchlist ({{ watchlist_items|length }})
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content custom-tab-content" id="watchlistTabContent">
+            <!-- Add New Watchlist Item Tab Pane -->
+            <div class="tab-pane fade {% if active_tab == 'add_item' %}show active{% endif %}" id="add-item" role="tabpanel" aria-labelledby="add-item-tab">
+                <h3 class="h4 text-info mb-4"><i class="fas fa-edit me-2"></i> Log New Trade Setup</h3>
+                <form action="{{ url_for('add_watchlist_item_post') }}" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="pair" class="form-label">Currency Pair:</label>
+                        <select class="form-select" id="pair" name="pair" required>
+                            <option value="">Select a pair</option>
+                            {% for pair in all_currency_pairs %}
+                            <option value="{{ pair }}">{{ pair }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="newImage" class="form-label">Upload Chart Image (Optional):</label>
+                        <input class="form-control" type="file" id="newImage" name="image" accept="image/*">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="when_to_enter" class="form-label">When To Enter (Entry Plan):</label>
+                        <textarea class="form-control" id="when_to_enter" name="when_to_enter" rows="3" placeholder="Describe your entry criteria, specific levels, indicators, etc."></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="when_to_exit" class="form-label">When To Exit (Exit Plan / Profit Target / Stop Loss Logic):</label>
+                        <textarea class="form-control" id="when_to_exit" name="when_to_exit" rows="3" placeholder="Describe your profit taking strategy, stop loss management, target levels."></textarea>
+                    </div>
+
+                    <h5 class="text-secondary mt-4">Timeframe Analyses (for New Item)</h5>
+                    <div id="new-analyses-display" class="border p-3 mb-3 custom-card">
+                        {% if new_analyses_temp %}
+                        <ul class="list-group list-group-flush bg-dark border-secondary">
+                            {% for analysis in new_analyses_temp %}
+                            <li class="list-group-item bg-dark border-secondary text-white">
+                                <strong>{{ analysis.timeframe }}:</strong> {{ analysis.description }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="text-muted">No analyses added for this new item yet.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-4">
+                        <button type="submit" class="btn btn-success"><i class="fas fa-plus-circle me-2"></i> Add Watchlist Item</button>
+                        <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#addAnalysisModal"><i class="fas fa-chart-line me-2"></i> Add Timeframe Analysis</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- My Watchlist Tab Pane -->
+            <div class="tab-pane fade {% if active_tab == 'my_watchlist' %}show active{% endif %}" id="my-watchlist" role="tabpanel" aria-labelledby="my-watchlist-tab">
+                {% if watchlist_items %}
+                <div class="accordion" id="watchlistAccordion">
+                    {% for item in watchlist_items %}
+                    <div class="accordion-item custom-card mb-2">
+                        <h2 class="accordion-header" id="heading{{ item.id }}">
+                            <button class="accordion-button custom-accordion-button {% if editing_item_id != item.id %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ item.id }}" aria-expanded="{% if editing_item_id == item.id %}true{% else %}false{% endif %}" aria-controls="collapse{{ item.id }}">
+                                <span class="badge bg-primary me-2">{{ item.pair }}</span> - Added {{ item.formatted_created_at }}
+                                {% if editing_item_id == item.id %}
+                                    <span class="badge bg-warning ms-2 text-dark">EDITING</span>
+                                {% endif %}
+                            </button>
+                        </h2>
+                        <div id="collapse{{ item.id }}" class="accordion-collapse collapse {% if editing_item_id == item.id %}show{% endif %}" aria-labelledby="heading{{ item.id }}" data-bs-parent="#watchlistAccordion">
+                            <div class="accordion-body custom-accordion-body p-4">
+                                {% if editing_item_id == item.id %}
+                                    <!-- Edit Form for a Specific Watchlist Item -->
+                                    <h4 class="text-warning mb-3">Editing Watchlist Item: {{ editing_item_data.pair }}</h4>
+                                    <form action="{{ url_for('update_watchlist_item_post', item_id=item.id) }}" method="post" enctype="multipart/form-data" class="edit-item-form">
+                                        <div class="mb-3">
+                                            <label for="edit_pair_{{ item.id }}" class="form-label">Currency Pair:</label>
+                                            <select class="form-select" id="edit_pair_{{ item.id }}" name="pair" required>
+                                                {% for p in all_currency_pairs %}
+                                                <option value="{{ p }}" {% if editing_item_data.pair == p %}selected{% endif %}>{{ p }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Current Image:</label>
+                                            {% if editing_item_data.image_path %}
+                                                <img src="/static/{{ editing_item_data.image_path }}" alt="Current Trade Setup" class="trade-setup-img mb-2 d-block border border-secondary" style="max-width: 300px;">
+                                                <div class="form-check form-switch mb-2">
+                                                    <input class="form-check-input" type="checkbox" id="deleteCurrentImage_{{ item.id }}" name="delete_current_image">
+                                                    <label class="form-check-label" for="deleteCurrentImage_{{ item.id }}">Delete current image</label>
+                                                </div>
+                                            {% else %}
+                                                <p class="text-muted">No image uploaded.</p>
+                                            {% endif %}
+                                            <label for="newImageUpload_{{ item.id }}" class="form-label mt-2">Upload New Image (Optional):</label>
+                                            <input class="form-control" type="file" id="newImageUpload_{{ item.id }}" name="new_image" accept="image/*">
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label for="edit_when_to_enter_{{ item.id }}" class="form-label">When To Enter (Entry Plan):</label>
+                                            <textarea class="form-control" id="edit_when_to_enter_{{ item.id }}" name="when_to_enter" rows="3">{{ editing_item_data.when_to_enter or '' }}</textarea>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label for="edit_when_to_exit_{{ item.id }}" class="form-label">When To Exit (Exit Plan):</label>
+                                            <textarea class="form-control" id="edit_when_to_exit_{{ item.id }}" name="when_to_exit" rows="3">{{ editing_item_data.when_to_exit or '' }} }}</textarea>
+                                        </div>
+
+                                        <h5 class="text-secondary mt-4">Timeframe Analyses</h5>
+                                        <div id="edit-analyses-list_{{ item.id }}" class="border p-3 mb-3 custom-card">
+                                            {% if editing_item_data.analyses_json %}
+                                                <div class="row row-cols-1 g-3">
+                                                {% for analysis in editing_item_data.analyses_json %}
+                                                    <div class="col" data-analysis-index="{{ loop.index0 }}">
+                                                        <div class="input-group">
+                                                            <select class="form-select analysis-timeframe-edit bg-dark text-white border-secondary">
+                                                                {% for tf in timeframe_options %}
+                                                                    <option value="{{ tf }}" {% if analysis.timeframe == tf %}selected{% endif %}>{{ tf }}</option>
+                                                                {% endfor %}
+                                                            </select>
+                                                            <textarea class="form-control analysis-description-edit" rows="2" placeholder="Description for {{ analysis.timeframe }}">{{ analysis.description }}</textarea>
+                                                            <button class="btn btn-danger remove-analysis-btn" type="button" onclick="removeAnalysisField(this)"><i class="fas fa-trash-alt"></i></button>
+                                                        </div>
+                                                    </div>
+                                                {% endfor %}
+                                                </div>
+                                            {% else %}
+                                                <p class="text-muted">No analyses added for this item yet.</p>
+                                            {% endif %}
+                                        </div>
+                                        <button type="button" class="btn btn-info btn-sm mb-3" onclick="addAnalysisFieldToEditForm('{{ item.id }}')"><i class="fas fa-plus me-2"></i> Add Another Analysis</button>
+
+                                        <!-- Hidden field to send updated analyses JSON -->
+                                        <input type="hidden" name="analyses_json" id="updatedAnalysesJson_{{ item.id }}">
+
+                                        <div class="d-flex justify-content-between">
+                                            <button type="button" class="btn btn-success" onclick="submitEditForm('{{ item.id }}')"><i class="fas fa-save me-2"></i> Save Changes</button>
+                                            <form action="{{ url_for('cancel_edit_watchlist_item_post') }}" method="post" style="display:inline;">
+                                                <button type="submit" class="btn btn-secondary"><i class="fas fa-times me-2"></i> Cancel Edit</button>
+                                            </form>
+                                            <form action="{{ url_for('delete_watchlist_item_post', item_id=item.id) }}" method="post" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this watchlist item?');">
+                                                <button type="submit" class="btn btn-danger"><i class="fas fa-trash-alt me-2"></i> Delete Item</button>
+                                            </form>
+                                        </div>
+                                    </form>
+                                {% else %}
+                                    <!-- Display Mode for Watchlist Item -->
+                                    <div class="row g-4">
+                                        <div class="col-lg-6">
+                                            {% if item.image_path %}
+                                                <img src="/static/{{ item.image_path }}" alt="Trade Setup for {{ item.pair }}" class="trade-setup-img img-thumbnail border-secondary">
+                                            {% else %}
+                                                <div class="text-muted text-center p-4 custom-card">No chart image for {{ item.pair }}.</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-lg-6">
+                                            <p><strong><i class="fas fa-map-marker-alt me-2 text-info"></i> When To Enter:</strong></p>
+                                            <p class="analyses-container bg-dark p-3 rounded small">{{ item.when_to_enter or 'No entry plan specified.' }}</p>
+
+                                            <p class="mt-3"><strong><i class="fas fa-hand-holding-dollar me-2 text-success"></i> When To Exit:</strong></p>
+                                            <p class="analyses-container bg-dark p-3 rounded small">{{ item.when_to_exit or 'No exit plan specified.' }}</p>
+
+                                            <h5 class="mt-4 text-secondary">Detailed Timeframe Analyses:</h5>
+                                            {% if item.analyses_json %}
+                                            <ul class="list-group list-group-flush bg-dark border-secondary">
+                                                {% for analysis in item.analyses_json %}
+                                                <li class="list-group-item bg-dark border-secondary text-white">
+                                                    <strong>{{ analysis.timeframe }}:</strong> {{ analysis.description }}
+                                                </li>
+                                                {% endfor %}
+                                            </ul>
+                                            {% else %}
+                                            <p class="text-muted">No detailed analyses recorded.</p>
+                                            {% endif %}
+                                            
+                                            <div class="mt-4 d-flex justify-content-between">
+                                                <form action="{{ url_for('enable_edit_watchlist_item_post', item_id=item.id) }}" method="post" style="display:inline;">
+                                                    <button type="submit" class="btn btn-info"><i class="fas fa-pencil-alt me-2"></i> Edit Item</button>
+                                                </form>
+                                                <form action="{{ url_for('delete_watchlist_item_post', item_id=item.id) }}" method="post" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this watchlist item?');">
+                                                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash-alt me-2"></i> Delete Item</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted p-5 custom-card">
+                    <p class="lead mb-3">Your watchlist is empty!</p>
+                    <p>Start by adding a new trade setup using the "Add New Watchlist Item" tab.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal for Adding New Timeframe Analysis (for new item form) -->
+<div class="modal fade" id="addAnalysisModal" tabindex="-1" aria-labelledby="addAnalysisModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content custom-card bg-dark">
+            <form action="{{ url_for('add_temp_analysis_post') }}" method="post">
+                <div class="modal-header custom-card-header">
+                    <h5 class="modal-title text-white" id="addAnalysisModalLabel">Add Timeframe Analysis</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="timeframeSelect" class="form-label">Timeframe:</label>
+                        <select class="form-select" id="timeframeSelect" name="timeframe" required>
+                            {% for tf in timeframe_options %}
+                            <option value="{{ tf }}">{{ tf }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="descriptionTextarea" class="form-label">Analysis Notes:</label>
+                        <textarea class="form-control" id="descriptionTextarea" name="description" rows="4" required placeholder="Detail your analysis for this timeframe."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer custom-card-header">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add Analysis</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block footer_extra_scripts %}
+<script>
+    // JS to dynamically add analysis fields to the EDIT form for existing watchlist items
+    window.addAnalysisFieldToEditForm = function(itemId) {
+        const container = document.getElementById(`edit-analyses-list_${itemId}`).querySelector('.row');
+        if (!container) { // If there's no '.row', it means "No analyses yet", so create one
+             const newRow = document.createElement('div');
+             newRow.className = 'row row-cols-1 g-3';
+             document.getElementById(`edit-analyses-list_${itemId}`).appendChild(newRow);
+             container = newRow;
+        }
+
+        const newAnalysisCol = document.createElement('div');
+        newAnalysisCol.className = 'col';
+        const newAnalysisIndex = container.children.length; // Assign an index
+        newAnalysisCol.setAttribute('data-analysis-index', newAnalysisIndex); // For easy identification/removal
+
+        newAnalysisCol.innerHTML = `
+            <div class="input-group">
+                <select class="form-select analysis-timeframe-edit bg-dark text-white border-secondary">
+                    {% for tf in timeframe_options %}
+                        <option value="{{ tf }}">{{ tf }}</option>
+                    {% endfor %}
+                </select>
+                <textarea class="form-control analysis-description-edit" rows="2" placeholder="Description for new analysis"></textarea>
+                <button class="btn btn-danger remove-analysis-btn" type="button" onclick="removeAnalysisField(this)"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        `;
+        container.appendChild(newAnalysisCol);
+    };
+
+    // JS to dynamically remove analysis fields from the EDIT form
+    window.removeAnalysisField = function(button) {
+        if (confirm("Are you sure you want to remove this analysis?")) {
+            button.closest('.col').remove();
+        }
+    };
+
+    // JS to gather all analysis fields into a JSON string before form submission (for edit form)
+    window.submitEditForm = function(itemId) {
+        const analyses = [];
+        const container = document.getElementById(`edit-analyses-list_${itemId}`);
+        if (container) {
+            container.querySelectorAll('.col[data-analysis-index]').forEach(col => {
+                const timeframe = col.querySelector('.analysis-timeframe-edit').value;
+                const description = col.querySelector('.analysis-description-edit').value.trim();
+                if (timeframe && description) {
+                    analyses.push({ timeframe: timeframe, description: description });
+                }
+            });
+        }
+        document.getElementById(`updatedAnalysesJson_${itemId}`).value = JSON.stringify(analyses);
+
+        // Submit the form
+        document.querySelector(`#collapse${itemId} .edit-item-form`).submit();
+    };
+
+    // Script to dynamically control Bootstrap tab when loading page (useful after redirect)
+    document.addEventListener('DOMContentLoaded', function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        const activeTabFromURL = urlParams.get('active_tab');
+        if (activeTabFromURL) {
+            const tabButton = document.getElementById(`${activeTabFromURL}-tab`);
+            if (tabButton) {
+                const bsTab = new bootstrap.Tab(tabButton);
+                bsTab.show();
+            }
+        } else {
+             // If no specific tab in URL, check if editing_item_id is set for My Watchlist tab
+             const editingItemId = '{{ editing_item_id or '' }}';
+             if (editingItemId !== '') {
+                const myWatchlistTabButton = document.getElementById('my-watchlist-tab');
+                if (myWatchlistTabButton) {
+                    const bsTab = new bootstrap.Tab(myWatchlistTabButton);
+                    bsTab.show();
+                }
+             }
+        }
+    });
+
+    // Handle closing modals by re-displaying message if applicable (since modals disappear)
+    const addAnalysisModal = document.getElementById('addAnalysisModal');
+    if (addAnalysisModal) {
+        addAnalysisModal.addEventListener('hidden.bs.modal', function () {
+            // No direct message persistence on modal close as we redirect after submitting the modal form.
+            // But if there were internal modal validations not resulting in redirect, this would be useful.
+        });
+    }
+
+</script>
+{% endblock %}

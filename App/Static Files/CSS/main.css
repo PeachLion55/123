@@ -1,0 +1,277 @@
+/* app/static/css/main.css */
+
+body {
+    background-color: #0d1117 !important; /* GitHub Dark/VSCode Dark like background */
+    color: #c9d1d9 !important; /* Light text */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol" !important;
+}
+
+.navbar-brand img {
+    /* If your logo is a specific color that needs to be adapted for a dark theme, use filter. */
+    /* Example for a white-ish logo on dark background, if base logo is dark on white: */
+    /* filter: invert(100%) brightness(1.8) sepia(100%) saturate(191%) hue-rotate(189deg); */
+    height: 30px;
+    vertical-align: middle;
+}
+
+/* Base dark theme for common Bootstrap components */
+.bg-dark {
+    background-color: #0d1117 !important;
+}
+.bg-secondary {
+    background-color: #161b22 !important; /* Darker than body background for distinction (e.g., sidebar, header) */
+}
+.text-white {
+    color: #c9d1d9 !important;
+}
+.text-white-50 {
+    color: rgba(201, 209, 217, 0.7) !important;
+}
+.text-muted {
+    color: #8b949e !important;
+}
+
+/* Custom card styling for dark theme */
+.custom-card {
+    background-color: #161b22; /* Card background */
+    border: 1px solid #30363d; /* Card border */
+    border-radius: .375rem;
+}
+.custom-card-header {
+    background-color: #21262d; /* Header color */
+    border-bottom: 1px solid #30363d;
+    padding: 1rem 1.5rem; /* Standard Bootstrap padding for card-header */
+}
+.custom-card-body {
+    padding: 1.5rem; /* Standard Bootstrap padding for card-body */
+}
+
+/* Active navigation link styling */
+.nav-link.active.bg-dark {
+    background-color: #010409 !important; /* Even darker for active link */
+    border-left: 3px solid #58a6ff; /* Highlight active link with Bootstrap primary-info-like color */
+    padding-left: calc(1rem + 3px); /* Adjust padding for new border width (1rem from Bootstrap, +3px for border) */
+    color: #ffffff !important; /* Ensure active text is bright white */
+}
+.nav-link.text-white:hover {
+    color: #ffffff !important;
+    background-color: #21262d !important; /* Hover effect for nav links */
+}
+
+
+/* Form input field styling */
+.form-control, .form-select, .input-group-text, .dropdown-toggle {
+    background-color: #21262d;
+    border-color: #30363d;
+    color: #c9d1d9;
+}
+.form-control:focus, .form-select:focus, .input-group-text:focus-within, .dropdown-toggle:focus {
+    background-color: #21262d;
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 0.25rem rgba(88, 166, 255, 0.25);
+    color: #c9d1d9;
+}
+.form-label {
+    color: #8b949e;
+    font-size: 0.9em;
+}
+.form-check-input:checked {
+    background-color: #58a6ff;
+    border-color: #58a6ff;
+}
+.form-text {
+    font-size: 0.85em;
+    color: #8b949e !important;
+}
+
+
+/* Dropdown menus (e.g., for user profile, filter selects) */
+.dropdown-menu.dropdown-menu-dark {
+    background-color: #21262d;
+    border-color: #30363d;
+}
+.dropdown-item.text-light {
+    color: #c9d1d9 !important;
+}
+.dropdown-item.text-light:hover, .dropdown-item.text-light:focus,
+.dropdown-item:hover, .dropdown-item:focus { /* Also for general dropdown items */
+    background-color: #30363d;
+    color: #ffffff !important;
+}
+.dropdown-item.checkbox-item { /* Specific for filter checkboxes */
+    padding: .5rem 1rem; /* More spacious checkbox item */
+}
+
+
+/* Buttons adjustments */
+.btn-primary { background-color: #58a6ff; border-color: #58a6ff; }
+.btn-primary:hover { background-color: #79c0ff; border-color: #79c0ff; }
+.btn-secondary { background-color: #21262d; border-color: #30363d; color: #c9d1d9; }
+.btn-secondary:hover { background-color: #30363d; border-color: #444c56; }
+.btn-success { background-color: #50fa7b; border-color: #50fa7b; color: #0d1117; }
+.btn-success:hover { background-color: #66ff99; border-color: #66ff99; color: #0d1117; }
+.btn-danger { background-color: #ff5555; border-color: #ff5555; color: #fff; }
+.btn-danger:hover { background-color: #ff6e6e; border-color: #ff6e6e; }
+.btn-info { background-color: #8be9fd; border-color: #8be9fd; color: #0d1117; }
+.btn-info:hover { background-color: #a4f5ff; border-color: #a4f5ff; color: #0d1117; }
+.btn-warning { background-color: #ffb86c; border-color: #ffb86c; color: #0d1117; }
+.btn-warning:hover { background-color: #ffca89; border-color: #ffca89; color: #0d1117; }
+
+.btn-outline-primary { color: #58a6ff; border-color: #58a6ff; }
+.btn-outline-primary:hover { background-color: #58a6ff; color: #fff; }
+.btn-outline-danger { color: #ff5555; border-color: #ff5555; }
+.btn-outline-danger:hover { background-color: #ff5555; color: #fff; }
+.btn-outline-info { color: #8be9fd; border-color: #8be9fd; }
+.btn-outline-info:hover { background-color: #8be9fd; color: #0d1117; }
+.btn-link { color: #58a6ff; }
+.btn-link:hover { color: #79c0ff; }
+
+/* Badge colors for clarity on dark background */
+.badge.bg-primary { background-color: #58a6ff !important; color: #0d1117 !important;}
+.badge.bg-secondary { background-color: #30363d !important; color: #c9d1d9 !important; }
+.badge.bg-success { background-color: #50fa7b !important; color: #0d1117 !important; }
+.badge.bg-danger { background-color: #ff5555 !important; color: #fff !important; }
+.badge.bg-warning { background-color: #ffb86c !important; color: #0d1117 !important; }
+.badge.bg-info { background-color: #8be9fd !important; color: #0d1117 !important; }
+
+/* "Subtle" badge variations */
+.badge.bg-success-subtle { background-color: rgba(80, 250, 123, 0.2) !important; color: #50fa7b !important; border: 1px solid rgba(80, 250, 123, 0.3); }
+.badge.bg-info-subtle { background-color: rgba(88, 166, 255, 0.2) !important; color: #58a6ff !important; border: 1px solid rgba(88, 166, 255, 0.3); }
+.badge.text-bg-success { background-color: #50fa7b !important; color: #0d1117 !important; }
+.badge.text-bg-danger { background-color: #ff5555 !important; color: #fff !important; }
+
+/* Global Alert positioning (below fixed header) */
+.custom-alert-position {
+    position: sticky;
+    top: 56px; /* Height of the fixed header */
+    left: 0;
+    right: 0;
+    z-index: 1050; /* Above most other content */
+    margin: 1rem auto; /* Center with margins */
+    max-width: 800px; /* Optional: Constrain width for better readability */
+}
+/* Toast notification style adjustments */
+.toast-container {
+    z-index: 1060; /* Higher than alerts */
+}
+.toast {
+    background-color: #21262d; /* Toast background */
+    border: 1px solid #30363d; /* Toast border */
+    color: #c9d1d9; /* Toast text color */
+}
+.toast-header {
+    background-color: #161b22;
+    color: #c9d1d9;
+    border-bottom: 1px solid #30363d;
+}
+.btn-close-white {
+    filter: invert(1); /* Ensure close button is visible on dark toast */
+}
+
+
+/* Specific styles for sidebar (for larger screens to stay open) */
+@media (min-width: 992px) {
+    #sidebarOffcanvas {
+        width: 250px;
+        position: fixed; /* Use fixed for full height scrolling */
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1040; /* Below navbar, above main content */
+        transform: none !important;
+        visibility: visible !important;
+        padding-top: 56px !important; /* Space for fixed header */
+        height: 100vh; /* Make sidebar span full viewport height */
+        overflow-y: auto; /* Allow scrolling for sidebar content */
+    }
+    main {
+        margin-left: 250px; /* Offset main content */
+        width: calc(100% - 250px); /* Fill remaining width */
+    }
+    .offcanvas-backdrop {
+        display: none; /* No backdrop for fixed sidebar */
+    }
+}
+.offcanvas {
+    background-color: #161b22; /* Same as header, consistent */
+}
+.offcanvas-header {
+    background-color: #161b22;
+    border-bottom: 1px solid #30363d;
+    color: #c9d1d9;
+}
+
+
+/* Plotly.js Chart Container Styles */
+.plotly-chart-container {
+    height: 400px; /* Default height for charts */
+    background-color: #161b22; /* Should match Plotly template's plot_bgcolor */
+    padding: 1rem;
+    border-radius: .375rem;
+    border: 1px solid #30363d;
+    display: flex; /* For centering no-data messages */
+    align-items: center;
+    justify-content: center;
+}
+.plotly-chart-container .alert { /* Style the alert within the chart container */
+    margin: 0; /* Remove default margin */
+}
+
+/* Multi-select dropdown styles to keep open on click */
+.multi-select-dropdown .dropdown-menu {
+    max-height: 250px; /* Enforce a max height for scroll if many items */
+    overflow-y: auto;
+    padding: .5rem 0; /* Padding inside the dropdown menu */
+}
+.multi-select-dropdown .dropdown-item.checkbox-item {
+    display: flex; /* Make sure checkbox and label align */
+    align-items: center;
+    padding: .25rem 1rem; /* Adjust padding for checkbox items */
+}
+.multi-select-dropdown .dropdown-item.checkbox-item .form-check {
+    display: flex; /* Ensure checkbox is next to label */
+    align-items: center;
+    margin-bottom: 0; /* Remove default form-check margin */
+    width: 100%;
+}
+.multi-select-dropdown .dropdown-item.checkbox-item .form-check-input {
+    margin-right: .5rem; /* Space between checkbox and label */
+    flex-shrink: 0; /* Prevent checkbox from shrinking */
+}
+.multi-select-dropdown .dropdown-item.checkbox-item .form-check-label {
+    margin-bottom: 0; /* Remove default label margin */
+    color: #c9d1d9; /* Ensure label color is right */
+}
+.multi-select-dropdown .dropdown-item.checkbox-item:hover .form-check-label {
+    color: #ffffff; /* Brighter on hover */
+}
+/* Style textarea to enable vertical resizing */
+textarea.form-control {
+    resize: vertical;
+}
+
+/* Utility classes for content based on status */
+.text-positive-pnl { color: #50fa7b !important; } /* For positive PnL */
+.text-negative-pnl { color: #ff5555 !important; } /* For negative PnL */
+
+/* Market session timer in sidebar */
+#market-timer {
+    font-weight: bold;
+    font-size: 1.1em;
+}
+
+/* Specific component styles - may overlap with individual page's block styling but kept general */
+.trade-setup-img, .trade-screenshot-img {
+    max-width: 100%;
+    height: auto;
+    border-radius: .25rem;
+}
+.strategy-content {
+    white-space: pre-wrap; /* Preserve whitespace and line breaks for rules/description */
+    background-color: #0d1117; /* Dark background for content boxes */
+    padding: 1rem;
+    border-radius: .25rem;
+    border: 1px solid #30363d;
+    word-break: break-word;
+    font-family: monospace; /* For code-like blocks */
+}

@@ -1,0 +1,58 @@
+{# templates/dashboard.html #}
+{% extends "base.html" %}
+
+{% block title %}{{ page_info.title }}{% endblock %}
+
+{% block content %}
+<h1 class="h2 text-primary d-flex align-items-center mb-4">
+    {% if icon_base64_src %}
+    <img src="data:image/png;base64,{{ icon_base64_src }}" alt="Page Icon" class="me-3" style="height: 40px;">
+    {% else %}
+    <i class="fas fa-chart-line me-3"></i>
+    {% endif %}
+    {{ page_info.title }}
+</h1>
+<p class="text-secondary mb-4">{{ page_info.caption }}</p>
+
+<div class="row g-4">
+    <div class="col-md-12">
+        <div class="card custom-card p-4">
+            <h5 class="card-title text-white-50 mb-3">Welcome, {{ user.nickname or user.username }}!</h5>
+            <p>This is your personalized Zenvo trading dashboard. Get started by exploring the navigation menu on the left.</p>
+            <p>Here you'll find quick access to your recent trade metrics, watchlist summaries, and market updates.</p>
+            
+            <hr class="border-secondary my-4">
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <h6 class="text-info"><i class="fas fa-star me-2"></i> Your Current Progress</h6>
+                    <p>Level: <span class="badge bg-primary">{{ user.level }}</span></p>
+                    <p>XP: <span class="badge bg-warning text-dark">{{ user.xp }}</span></p>
+                    <p>Journaling Streak: <span class="badge bg-success">{{ user.streak }} Day{{ 's' if user.streak != 1 }}</span></p>
+                </div>
+                <div class="col-md-6 mb-3">
+                     <h6 class="text-info"><i class="fas fa-clock me-2"></i> Current Market Sessions</h6>
+                    {% if active_sessions_str %}
+                        <p>Currently Active: <span class="badge bg-success-subtle text-success">{{ active_sessions_str }}</span></p>
+                        {% if next_session_name and timer_str %}
+                        <p>{{ next_session_name }} closes in: <span class="badge bg-info-subtle text-info">{{ timer_str }}</span></p>
+                        {% endif %}
+                    {% else %}
+                        <p class="text-muted">Markets currently closed or data unavailable.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <hr class="border-secondary my-4">
+
+            <h5 class="text-white-50">Quick Links:</h5>
+            <div class="d-grid gap-2 col-md-8 mx-auto mt-3">
+                <a href="{{ url_for('trading_journal_page') }}" class="btn btn-outline-primary"><i class="fas fa-book-open me-2"></i> Go to Trading Journal</a>
+                <a href="{{ url_for('watchlist_page') }}" class="btn btn-outline-info"><i class="fas fa-eye me-2"></i> Check My Watchlist</a>
+                <a href="{{ url_for('performance_dashboard_page') }}" class="btn btn-outline-success"><i class="fas fa-gauge-high me-2"></i> View Performance Report</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

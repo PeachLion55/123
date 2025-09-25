@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_info.title }}{% endblock %}
+
+{% block head_extra %}
+<style>
+    .import-file-section {
+        border-left: 3px solid var(--bs-info);
+        padding-left: 1rem;
+        margin-top: 1.5rem;
+    }
+    .mt5-summary-card {
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+    }
+    .custom-tab-content {
+        background-color: #161b22;
+        padding: 1.5rem;
+        border-radius: 0.375rem;
+    }
+    /* Style for file input button if you need to override default Bootstrap styling, or for file input specifically. */
+    .custom-file-input::-webkit-file-upload-button {
+      visibility: hidden;
+    }
+    .custom-file-input::before {
+      content: 'Select file';
+      display: inline-block;
+      background: var(--bs-primary); /* Bootstrap primary button style */
+      border: 1px solid var(--bs-primary);
+      border-radius: .25rem;
+      padding: .375rem .75rem;
+      outline: none;
+      white-space: nowrap;
+      -webkit-user-select: none;
+      cursor: pointer;
+      color: #fff;
+    }
+    .custom-file-input:hover::before {
+      background-color: var(--bs-primary-hover); /* Adjust for darker hover if custom button */
+    }
+    .custom-file-input:active::before {
+      background-color: var(--bs-primary-active);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="h2 text-primary d-flex align-items-center mb-4">
+    {% if icon_base64_src %}
+    <img src="data:image/png;base64,{{ icon_base64_src }}" alt="Page Icon" class="me-3" style="height: 40px;">
+    {% else %}
+    <i class="fas fa-screwdriver-wrench me-3"></i>
+    {% endif %}
+    {{ page_info.title }}
+</h1>
+<p class="text-secondary mb-4">{{ page_info.caption }}</p>
+
+<div class="row">
+    <div class="col-12">
+        <ul class="nav nav-tabs nav-fill mb-3" id="tradingToolsTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if active_tab == 'mt5_importer' %}active{% endif %}" id="mt5-importer-tab" data-bs-toggle="tab" data-bs-target="#mt5-importer" type="button" role="tab" aria-controls="mt5-importer" aria-selected="{% if active_tab == 'mt5_importer' %}true{% else %}false{% endif %}">
+                    <i class="fas fa-upload me-1"></i> MT5 / MyFxBook Importer
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if active_tab == 'price_alerts' %}active{% endif %}" id="price-alerts-tab" data-bs-toggle="tab" data-bs-target="#price-alerts" type="button" role="tab" aria-controls="price-alerts" aria-selected="{% if active_tab == 'price_alerts' %}true{% else %}false{% endif %}">
+                    <i class="fas fa-bell me-1"></i> Price Alerts
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content custom-tab-content" id="tradingToolsTabContent">
+            <!-- MT5 Importer Tab Pane -->
+            <div class="tab-pane fade {% if active_tab == 'mt5_importer' %}show active{% endif %}" id="mt5-importer" role="tabpanel" aria-labelledby="mt5-importer-tab">
+                <h3 class="h4 text-info mb-4"><i class="fas fa-file-upload me-2"></i> Import Trade History</h3>
+                <p class="text-muted">Upload your trade history from MT4/MT5 (HTML or CSV) or MyFxBook reports.</p>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="card custom-card mt5-summary-card">
+                            <h5 class="mb-1 text-white-50">Total Imported MT5 Trades</h5>
+                            <p class="metric-value text-primary">{{ total_imported_mt5_trades }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card custom-card mt5-summary-card">
+                            <h5 class="mb-1 text-white-50">Last Import Date</h5>
+                            <p class="metric-value text-success">{% if last_mt5_import_date %}{{ last_mt5_import_date }}{% else %}Never{% endif %}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card custom-card p-4">
+                    <h5 class="text-white-50 mb-3">Upload Report</h5>
+                    <form action="{{ url_for('import_mt5_trades_post') }}" method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="mt5_file" class="form-label">Select MT5 / MyFxBook Report File (CSV, XLS, XLSX, HTML):</label>
+                            <input class="form-control" type="file" id="mt5_file" name="mt5_file" accept=".csv,.xls,.xlsx,.htm,.html" required>
+                            <div class="form-text text-white-50">Ensure file columns include 'Symbol', 'Type', 'Profit', 'Volume', 'Open Time', 'Close Time'.</div>
+                        </div>
+
+                        <div class="accordion mb-3" id="columnMappingAccordion">
+                            <div class="accordion-item custom-card">
+                                <h2 class="accordion-header" id="headingColumnMapping">
+                                    <button class="accordion-button custom-accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseColumnMapping" aria-expanded="false" aria-controls="collapseColumnMapping">
+                                        Optional: Customize Column Mapping
+                                    </button>
+                                </h2>
+                                <div id="collapseColumnMapping" class="accordion-collapse collapse" aria-labelledby="headingColumnMapping" data-bs-parent="#columnMappingAccordion">
+                                    <div class="accordion-body custom-accordion-body">
+                                        <p class="small text-muted">If your file has different column names, specify a JSON mapping here.</p>
+                                        <div class="mb-3">
+                                            <label for="column_mapping_json" class="form-label">Column Mapping (JSON):</label>
+                                            <textarea class="form-control" id="column_mapping_json" name="column_mapping_json" rows="4" placeholder='{"Your File Column Name": "database_field_name", ...}'>
+{{ '{"Symbol": "symbol", "Type": "trade_type", "Profit": "profit", "Volume": "volume", "Open Time": "open_time", "Close Time": "close_time", "Open Price": "open_price", "Close Price": "close_price"}' }}
+                                            </textarea>
+                                            <div class="form-text text-white-50">Example for MyFxBook reports: <code class="text-white">{"Entry time": "open_time", "Exit time": "close_time", "Symbol": "symbol", ...}</code></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-file-import me-2"></i> Import Trades</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Price Alerts Tab Pane -->
+            <div class="tab-pane fade {% if active_tab == 'price_alerts' %}show active{% endif %}" id="price-alerts" role="tabpanel" aria-labelledby="price-alerts-tab">
+                <h3 class="h4 text-info mb-4"><i class="fas fa-bell me-2"></i> Manage Price Alerts</h3>
+                <p class="text-muted">Set price alerts for your preferred currency pairs. Notifications will be triggered when the target price is hit.</p>
+
+                <div class="card custom-card p-4 mb-4">
+                    <h5 class="text-white-50 mb-3">Add New Alert</h5>
+                    <form action="{{ url_for('add_price_alert_post') }}" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="pair_alert" class="form-label">Currency Pair:</label>
+                                <select class="form-select" id="pair_alert" name="pair" required>
+                                    <option value="">Select Pair</option>
+                                    {% for pair in available_pairs_for_alerts %}
+                                    <option value="{{ pair }}">{{ pair }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="target_price" class="form-label">Target Price:</label>
+                                <input type="number" step="0.00001" class="form-control" id="target_price" name="target_price" placeholder="e.g., 1.09500" required>
+                            </div>
+                        </div>
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-bell me-2"></i> Set Price Alert</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card custom-card p-4">
+                    <h5 class="text-white-50 mb-3">Your Active Price Alerts ({{ price_alerts|length }})</h5>
+                    {% if price_alerts %}
+                    <div class="table-responsive">
+                        <table class="table table-dark table-striped table-hover table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Pair</th>
+                                    <th>Target Price</th>
+                                    <th>Status</th>
+                                    <th>Created At</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alert in price_alerts %}
+                                <tr>
+                                    <td><span class="badge bg-primary">{{ alert.pair }}</span></td>
+                                    <td><span class="text-info">{{ '%.5f'|format(alert.target_price) }}</span></td>
+                                    <td>
+                                        <span class="badge {% if alert.triggered %}bg-success{% else %}bg-secondary{% endif %}">
+                                            {% if alert.triggered %}Triggered{% else %}Active{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>{{ alert.formatted_created_at }}</td>
+                                    <td>
+                                        <form action="{{ url_for('delete_price_alert_post', alert_id=alert.id) }}" method="post" onsubmit="return confirm('Are you sure you want to delete this alert?');">
+                                            <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash-alt"></i> Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted">No price alerts currently set.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block footer_extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Dynamic tab activation from URL query parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const activeTabFromURL = urlParams.get('active_tab');
+        if (activeTabFromURL) {
+            const tabButton = document.getElementById(`${activeTabFromURL}-tab`);
+            if (tabButton) {
+                const bsTab = new bootstrap.Tab(tabButton);
+                bsTab.show();
+            }
+        }
+    });
+</script>
+{% endblock %}

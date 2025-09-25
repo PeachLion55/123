@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_info.title }}{% endblock %}
+
+{% block head_extra %}
+<style>
+    .account-summary-card {
+        background-color: #161b22;
+        border: 1px solid #30363d;
+        border-radius: .375rem;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .profile-info dt {
+        color: #8b949e;
+        margin-bottom: 0.2rem;
+    }
+    .profile-info dd {
+        font-weight: bold;
+        color: #c9d1d9;
+        margin-left: 0;
+        margin-bottom: 1rem;
+    }
+    .xp-bar-container {
+        height: 10px;
+        background-color: #30363d;
+        border-radius: 5px;
+        overflow: hidden;
+    }
+    .xp-bar {
+        height: 100%;
+        background-color: #8be9fd; /* Accent color for XP */
+        width: {% if user.xp > 0 %}{{ (user.xp % 100) }}%{% else %}0%{% endif %};
+        transition: width 0.5s ease-in-out;
+    }
+    .xp-text {
+        font-size: 0.8em;
+        color: #8b949e;
+        text-align: right;
+        margin-top: 5px;
+    }
+    .badge-display {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        align-items: center;
+    }
+    .badge-display .badge {
+        font-size: 0.9em;
+        padding: .5em .75em;
+        background-color: #21262d; /* Darker badge background */
+        border: 1px solid #30363d;
+        color: #c9d1d9;
+    }
+    .xp-log-entry {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px dashed #30363d;
+        padding: 0.5rem 0;
+    }
+    .xp-log-entry:last-child {
+        border-bottom: none;
+    }
+    .xp-log-entry .xp-amount {
+        font-weight: bold;
+        min-width: 60px;
+        text-align: right;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="h2 text-primary d-flex align-items-center mb-4">
+    {% if icon_base64_src %}
+    <img src="data:image/png;base64,{{ icon_base64_src }}" alt="Page Icon" class="me-3" style="height: 40px;">
+    {% else %}
+    <i class="fas fa-user me-3"></i>
+    {% endif %}
+    {{ page_info.title }}
+</h1>
+<p class="text-secondary mb-4">{{ page_info.caption }}</p>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <!-- Account Settings Form -->
+        <div class="card account-summary-card">
+            <h3 class="h4 text-info mb-4"><i class="fas fa-cog me-2"></i> Profile & Settings</h3>
+            <form action="{{ url_for('update_user_profile') }}" method="post">
+                <div class="mb-3">
+                    <label for="nickname" class="form-label">Nickname:</label>
+                    <input type="text" class="form-control" id="nickname" name="nickname" value="{{ user.nickname or user.username }}" required>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email:</label>
+                    <input type="email" class="form-control bg-dark" id="email" name="email" value="{{ user.email }}" disabled>
+                    <div class="form-text text-white-50">Email cannot be changed from this page.</div>
+                </div>
+                 <div class="mb-3">
+                    <label for="user_timezone" class="form-label">Your Timezone:</label>
+                    <select class="form-select" id="user_timezone" name="user_timezone" required>
+                        {% for tz in available_timezones %}
+                        <option value="{{ tz }}" {% if user.user_timezone == tz %}selected{% endif %}>{{ tz }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <h5 class="text-secondary mt-4 mb-3"><i class="fas fa-globe-americas me-2"></i> Market Session Timings (UTC Hours)</h5>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="sydney_start" class="form-label small">Sydney Open:</label>
+                        <input type="number" class="form-control" id="sydney_start" name="sydney_start" min="0" max="23" value="{{ sydney_start or 22 }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="sydney_end" class="form-label small">Sydney Close:</label>
+                        <input type="number" class="form-control" id="sydney_end" name="sydney_end" min="0" max="23" value="{{ sydney_end or 7 }}" required>
+                    </div>
+                </div>
+                 <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="tokyo_start" class="form-label small">Tokyo Open:</label>
+                        <input type="number" class="form-control" id="tokyo_start" name="tokyo_start" min="0" max="23" value="{{ tokyo_start or 0 }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="tokyo_end" class="form-label small">Tokyo Close:</label>
+                        <input type="number" class="form-control" id="tokyo_end" name="tokyo_end" min="0" max="23" value="{{ tokyo_end or 9 }}" required>
+                    </div>
+                </div>
+                 <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="london_start" class="form-label small">London Open:</label>
+                        <input type="number" class="form-control" id="london_start" name="london_start" min="0" max="23" value="{{ london_start or 8 }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="london_end" class="form-label small">London Close:</label>
+                        <input type="number" class="form-control" id="london_end" name="london_end" min="0" max="23" value="{{ london_end or 17 }}" required>
+                    </div>
+                </div>
+                 <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="new_york_start" class="form-label small">New York Open:</label>
+                        <input type="number" class="form-control" id="new_york_start" name="new_york_start" min="0" max="23" value="{{ new_york_start or 13 }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="new_york_end" class="form-label small">New York Close:</label>
+                        <input type="number" class="form-control" id="new_york_end" name="new_york_end" min="0" max="23" value="{{ new_york_end or 22 }}" required>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save me-2"></i> Update Profile</button>
+            </form>
+            
+            <hr class="border-secondary my-4">
+            <h5 class="text-secondary mb-3"><i class="fas fa-crown me-2"></i> Subscription Details</h5>
+            <p class="text-white-50">Current Plan: <span class="badge bg-info">{{ subscription_status }}</span></p>
+            {# Link to upgrade/manage subscription here #}
+            <a href="#" class="btn btn-sm btn-outline-info disabled mt-2">Upgrade Plan (Coming Soon)</a>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <!-- Gamification Progress Card -->
+        <div class="card account-summary-card h-100">
+            <h3 class="h4 text-warning mb-4"><i class="fas fa-trophy me-2"></i> Gamification Progress</h3>
+            
+            <div class="mb-4">
+                <p class="mb-1"><strong class="text-white">XP:</strong> {{ user.xp }}</p>
+                <div class="xp-bar-container">
+                    <div class="xp-bar" style="width: {{ user.xp % 100 }}%;"></div>
+                </div>
+                <div class="xp-text">
+                    Next Level (Level {{ user.level + 1 }}): {{ 100 - (user.xp % 100) }} XP to go!
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <p><strong class="text-white">Level:</strong> <span class="badge bg-primary">{{ user.level }}</span></p>
+                <p><strong class="text-white">Current Streak:</strong> <span class="badge bg-success-subtle text-success">{{ user.streak }} Day{{ 's' if user.streak != 1 }}</span></p>
+                {% if user.last_journal_date %}
+                    <p class="small text-muted mb-0">Last journaled on: {{ user.last_journal_date.strftime('%Y-%m-%d') }}</p>
+                {% endif %}
+            </div>
+
+            <h5 class="text-secondary mt-4 mb-3"><i class="fas fa-medal me-2"></i> Your Badges ({{ badges|length }})</h5>
+            <div class="badge-display mb-4">
+                {% if badges %}
+                    {% for badge in badges %}
+                        <span class="badge badge-display-item">{{ badge }}</span>
+                    {% endfor %}
+                {% else %}
+                    <span class="text-muted small">No badges earned yet. Keep trading and learning!</span>
+                {% endif %}
+            </div>
+
+            <h5 class="text-secondary mt-4 mb-3"><i class="fas fa-history me-2"></i> XP History</h5>
+            <div class="xp-log-container list-group list-group-flush custom-card p-3" style="max-height: 300px; overflow-y: auto;">
+                {% if xp_log %}
+                    {% for entry in xp_log %}
+                        <div class="xp-log-entry text-muted small">
+                            <span>{{ entry.date.strftime('%Y-%m-%d') }} - {{ entry.description }}</span>
+                            <span class="xp-amount text-success"> +{{ entry.amount }} XP</span>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-center text-muted small">No XP activities logged yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

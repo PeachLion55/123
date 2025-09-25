@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_info.title }}{% endblock %}
+
+{% block head_extra %}
+<style>
+    .academy-course-card {
+        background-color: #161b22;
+        border: 1px solid #30363d;
+        border-radius: .375rem;
+        margin-bottom: 1.5rem;
+    }
+    .academy-header-button {
+        background-color: #21262d;
+        color: #c9d1d9;
+        border-bottom: 1px solid #30363d;
+        border-top: none;
+        font-weight: bold;
+    }
+    .academy-header-button:not(.collapsed) {
+        color: #fff;
+        background-color: #30363d;
+    }
+    .academy-body {
+        background-color: #0d1117; /* Darker body for content area */
+        border-top: 1px solid #30363d; /* Separate body from header */
+    }
+    .academy-topic-item {
+        background-color: #1a1e22; /* Slightly different for topic rows */
+        border: 1px solid #30363d;
+        border-radius: .25rem;
+        margin-bottom: .5rem;
+    }
+    .academy-topic-item.completed {
+        background-color: rgba(80, 250, 123, 0.1); /* Light green tint for completed */
+        border-color: var(--bs-success);
+    }
+    .academy-topic-content {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px dashed #30363d;
+        font-size: 0.9em;
+        color: #8b949e;
+        white-space: pre-wrap; /* For content text */
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="h2 text-primary d-flex align-items-center mb-4">
+    {% if icon_base64_src %}
+    <img src="data:image/png;base64,{{ icon_base64_src }}" alt="Page Icon" class="me-3" style="height: 40px;">
+    {% else %}
+    <i class="fas fa-graduation-cap me-3"></i>
+    {% endif %}
+    {{ page_info.title }}
+</h1>
+<p class="text-secondary mb-4">{{ page_info.caption }}</p>
+
+<div class="row">
+    <div class="col-12">
+        {% if academy_courses %}
+        <div class="accordion" id="academyAccordion">
+            {% for course_name, course_data in academy_courses.items() %}
+            <div class="accordion-item academy-course-card">
+                <h2 class="accordion-header" id="heading{{ course_name | replace(' ', '-') }}">
+                    <button class="accordion-button academy-header-button {% if not loop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ course_name | replace(' ', '-') }}" aria-expanded="{% if loop.first %}true{% else %}false{% endif %}" aria-controls="collapse{{ course_name | replace(' ', '-') }}">
+                        {{ course_name }}
+                    </button>
+                </h2>
+                <div id="collapse{{ course_name | replace(' ', '-') }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" aria-labelledby="heading{{ course_name | replace(' ', '-') }}" data-bs-parent="#academyAccordion">
+                    <div class="accordion-body academy-body p-4">
+                        <p class="text-muted mb-4">{{ course_data.description }}</p>
+                        <h5 class="text-white-50 mb-3"><i class="fas fa-book me-2"></i> Course Topics:</h5>
+                        
+                        <div class="list-group list-group-flush">
+                            {% for topic in course_data.topics %}
+                            <div class="list-group-item academy-topic-item d-flex flex-column mb-2 p-3 {% if topic.is_completed %}completed{% endif %}">
+                                <div class="d-flex w-100 justify-content-between align-items-center">
+                                    <h6 class="mb-0 text-white me-auto">
+                                        {% if topic.is_completed %}
+                                            <i class="fas fa-check-circle text-success me-2"></i>
+                                        {% else %}
+                                            <i class="fas fa-circle-dot text-secondary me-2"></i>
+                                        {% endif %}
+                                        {{ topic.title }}
+                                    </h6>
+                                    <span class="badge bg-secondary me-3">+{{ topic.xp_reward }} XP</span>
+                                    {% if not topic.is_completed %}
+                                        <form action="{{ url_for('complete_academy_topic') }}" method="post" class="d-inline">
+                                            <input type="hidden" name="topic_unique_id" value="{{ topic.unique_id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Mark Complete</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% endif %}
+                                </div>
+                                <div class="accordion-collapse collapse" id="topicContentCollapse-{{ topic.id }}">
+                                    <div class="academy-topic-content mt-3">
+                                        {{ topic.content }}
+                                    </div>
+                                </div>
+                                {% if topic.content %}
+                                <div class="text-end mt-2">
+                                    <button class="btn btn-sm btn-link text-info toggle-content-btn" type="button" data-bs-toggle="collapse" data-bs-target="#topicContentCollapse-{{ topic.id }}" aria-expanded="false" aria-controls="topicContentCollapse-{{ topic.id }}">
+                                        Read More
+                                    </button>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted p-5 academy-course-card">
+            <p class="lead mb-3">No academy courses available yet.</p>
+            <p>Check back later for new learning content!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block footer_extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Toggle button text for 'Read More'/'Hide Content'
+        document.querySelectorAll('.toggle-content-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const targetId = this.getAttribute('data-bs-target');
+                const targetCollapse = document.querySelector(targetId);
+                
+                // Add event listener for when the collapse shows/hides
+                targetCollapse.addEventListener('shown.bs.collapse', function () {
+                    button.textContent = 'Hide Content';
+                });
+                targetCollapse.addEventListener('hidden.bs.collapse', function () {
+                    button.textContent = 'Read More';
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}
